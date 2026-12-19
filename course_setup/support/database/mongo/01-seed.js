@@ -47,6 +47,7 @@ db.commands.insertMany([
           id: "product-1",
           name: "Laptop Pro 14",
         },
+        categoryId: "computers",
         quantity: 1,
         unitPrice: 1499
       }

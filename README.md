@@ -102,3 +102,25 @@ db.commands.aggregate([
 
 Le script TypeScript équivalent est ajouté dans
 `course_setup/support/src/mongo.ts`.
+
+## Exercice MongoDB 6 : chiffre d'affaires par catégorie
+
+Pour additionner le montant des lignes des commandes payées et les regrouper
+par catégorie, il faut désimbriquer les lignes puis utiliser `$group` :
+
+```javascript
+db.commands.aggregate([
+  { $match: { status: "paid" } },
+  { $unwind: "$lines" },
+  {
+    $group: {
+      _id: "$lines.categoryId",
+      revenue: {
+        $sum: {
+          $multiply: ["$lines.quantity", "$lines.unitPrice"]
+        }
+      }
+    }
+  }
+])
+```

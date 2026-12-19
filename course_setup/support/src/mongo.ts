@@ -75,4 +75,24 @@ const paidCommands = await client
   .toArray();
 console.log("Commandes trouvées :", paidCommands);
 
+const revenueByCategory = await client
+  .db("marketplace")
+  .collection("commands")
+  .aggregate([
+    { $match: { status: "paid" } },
+    { $unwind: "$lines" },
+    {
+      $group: {
+        _id: "$lines.categoryId",
+        revenue: {
+          $sum: {
+            $multiply: ["$lines.quantity", "$lines.unitPrice"],
+          },
+        },
+      },
+    },
+  ])
+  .toArray();
+console.log("Chiffre d'affaires par catégorie :", revenueByCategory);
+
 await client.close()
