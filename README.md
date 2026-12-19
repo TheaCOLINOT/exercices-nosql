@@ -75,3 +75,30 @@ db.products.find({
 Le résultat de `explain("executionStats")` doit présenter un `IXSCAN`, qui
 confirme l'utilisation de l'index. Le script force cet index avec `hint()` afin
 que la démonstration reste vérifiable sur le petit jeu de données fourni.
+
+## Exercice MongoDB 5 : filtrer et projeter les commandes
+
+Pour récupérer uniquement les commandes payées créées depuis le 1er septembre
+2026 et obtenir les champs demandés, il faut utiliser une agrégation :
+
+```javascript
+db.commands.aggregate([
+  {
+    $match: {
+      status: "paid",
+      createdAt: { $gte: new Date("2026-09-01T00:00:00Z") }
+    }
+  },
+  {
+    $project: {
+      _id: 0,
+      commandId: "$_id",
+      customerId: "$customer.id",
+      linesCount: { $size: "$lines" }
+    }
+  }
+])
+```
+
+Le script TypeScript équivalent est ajouté dans
+`course_setup/support/src/mongo.ts`.

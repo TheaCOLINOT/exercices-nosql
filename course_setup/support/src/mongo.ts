@@ -53,4 +53,26 @@ const categoryExplain = await products
   .explain("executionStats");
 console.log("Plan d'exécution :", JSON.stringify(categoryExplain, null, 2));
 
+const paidCommands = await client
+  .db("marketplace")
+  .collection("commands")
+  .aggregate([
+    {
+      $match: {
+        status: "paid",
+        createdAt: { $gte: new Date("2026-09-01T00:00:00Z") },
+      },
+    },
+    {
+      $project: {
+        _id: 0,
+        commandId: "$_id",
+        customerId: "$customer.id",
+        linesCount: { $size: "$lines" },
+      },
+    },
+  ])
+  .toArray();
+console.log("Commandes trouvées :", paidCommands);
+
 await client.close()
