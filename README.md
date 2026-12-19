@@ -1,9 +1,24 @@
-# exercices-nosql
+# Exercices NoSQL
+
+Ce dépôt contient des exercices MongoDB et Valkey. Chaque section ci-dessous
+décrit un exercice indépendant : le code correspondant se trouve dans
+`course_setup/support/src/mongo.ts` ou `course_setup/support/src/valkey.ts`.
+
+Pour lancer les scripts avec Docker Compose :
+
+```bash
+docker compose -f course_setup/support/compose.yml run --rm app npm run dev:mongo
+docker compose -f course_setup/support/compose.yml run --rm app npm run dev:valkey
+```
 
 ## Exercice MongoDB 1 : rechercher dans un document
 
-Les produits de la catégorie `accessories` ayant au moins `20` unités en stock
-peuvent être récupérés avec la requête suivante :
+### Objectif
+
+Récupérer les produits de la catégorie `accessories` dont la quantité en stock
+est supérieure ou égale à `20`.
+
+### Solution
 
 ```javascript
 db.products.find({
@@ -12,67 +27,19 @@ db.products.find({
 })
 ```
 
-La requête est également implémentée dans
-`course_setup/support/src/mongo.ts`.
+### Résultat attendu
 
-## Exercice Valkey : choisir une structure
-
-- **Nombre de vues d'un produit** : une chaîne avec `INCR`, sous la clé
-  `product:<id>:views`.
-- **Champs d'une session utilisateur** : un hash
-  `session:<userId>`, avec les propriétés dans des champs séparés.
-- **20 derniers produits consultés** : une liste `user:<userId>:recent-products`,
-  limitée à 20 éléments avec `LPUSH` et `LTRIM`.
-- **Savoir si un utilisateur est connecté** : une clé
-  `auth:<userId>`. Son existence indique l'état connecté.
-- **Classement des produits les plus consultés** : un sorted set
-  `products:most-viewed`, avec le nombre de vues comme score.
-- **Fiche produit complète en cache** : une chaîne JSON sous
-  `cache:product:<id>`.
-
-Les exemples sont implémentés dans
-`course_setup/support/src/valkey.ts`.
-
-## Exercice Valkey : notification simple
-
-Une notification peut être publiée sur un canal Pub/Sub et reçue par un
-abonné. L'abonné écoute le canal `notifications`, puis l'éditeur publie le
-message `hello` :
-
-```javascript
-await publisher.publish("hello", "notifications")
-```
-
-L'implémentation TypeScript est ajoutée dans
-`course_setup/support/src/valkey.ts`.
-
-## Exercice Valkey : écrire et lire un Stream
-
-Deux événements peuvent être ajoutés au Stream `stream:events`, avec les
-champs `type` et `productId`. Ils sont ensuite lus depuis l'ID `0-0` jusqu'au
-dernier ID disponible :
-
-```javascript
-await valkey.xadd(
-  "stream:events",
-  [["type", "product_updated"], ["productId", "product:1"]]
-)
-
-const events = await valkey.xrange(
-  "stream:events",
-  InfBoundary.NegativeInfinity,
-  InfBoundary.PositiveInfinity
-)
-console.log(events)
-```
-
-L'implémentation TypeScript est ajoutée dans
-`course_setup/support/src/valkey.ts`.
+La requête renvoie uniquement les documents produits correspondant à la fois à
+la catégorie demandée et au seuil de stock.
 
 ## Exercice MongoDB 2 : attention aux tableaux
 
-Les produits possédant une variante coûtant moins de `1600 €` et ayant du
-stock disponible peuvent être récupérés avec la requête suivante :
+### Objectif
+
+Trouver les produits ayant au moins une variante dont le prix est inférieur à
+`1600 €` et dont le stock est strictement positif.
+
+### Solution
 
 ```javascript
 db.products.find({
@@ -85,13 +52,16 @@ db.products.find({
 })
 ```
 
-La requête est également implémentée dans
-`course_setup/support/src/mongo.ts`.
+`$elemMatch` garantit que le prix et le stock proviennent de la même variante.
 
 ## Exercice MongoDB 3 : modifier un document imbriqué
 
-Pour modifier uniquement la quantité disponible du produit `product-1` sans
-remplacer l'objet `stock`, il faut utiliser la notation pointée :
+### Objectif
+
+Modifier uniquement `stock.quantity` du produit `product-1`, sans remplacer
+les autres propriétés de `stock`.
+
+### Solution
 
 ```javascript
 db.products.updateOne(
@@ -100,7 +70,9 @@ db.products.updateOne(
 )
 ```
 
-Le document obtenu conserve les propriétés `reserved` et `warehouse` :
+### Résultat attendu
+
+Le document conserve `reserved` et `warehouse` :
 
 ```javascript
 {
@@ -115,25 +87,35 @@ Le document obtenu conserve les propriétés `reserved` et `warehouse` :
 
 ## Exercice MongoDB 4 : créer et utiliser un index
 
-Pour accélérer la recherche des produits de la catégorie `accessories`, il faut
-créer un index sur le champ `categories.id`, puis réutiliser le filtre :
+### Objectif
+
+Accélérer les recherches sur `categories.id` et vérifier que MongoDB utilise
+l'index créé.
+
+### Solution
 
 ```javascript
 db.products.createIndex({ "categories.id": 1 })
 
 db.products.find({
   "categories.id": "accessories"
-})
+}).hint({ "categories.id": 1 }).explain("executionStats")
 ```
 
-Le résultat de `explain("executionStats")` doit présenter un `IXSCAN`, qui
-confirme l'utilisation de l'index. Le script force cet index avec `hint()` afin
-que la démonstration reste vérifiable sur le petit jeu de données fourni.
+### Résultat attendu
+
+Le plan d'exécution doit contenir un `IXSCAN`, preuve que MongoDB parcourt
+l'index plutôt que toute la collection. Le script TypeScript ajoute
+également `hint()` pour rendre la démonstration prévisible.
 
 ## Exercice MongoDB 5 : filtrer et projeter les commandes
 
-Pour récupérer uniquement les commandes payées créées depuis le 1er septembre
-2026 et obtenir les champs demandés, il faut utiliser une agrégation :
+### Objectif
+
+Récupérer les commandes payées depuis le 1er septembre 2026, avec uniquement
+l'identifiant de commande, l'identifiant client et le nombre de lignes.
+
+### Solution
 
 ```javascript
 db.commands.aggregate([
@@ -154,13 +136,16 @@ db.commands.aggregate([
 ])
 ```
 
-Le script TypeScript équivalent est ajouté dans
-`course_setup/support/src/mongo.ts`.
+`$match` filtre les documents puis `$project` sélectionne et transforme les
+champs retournés.
 
 ## Exercice MongoDB 6 : chiffre d'affaires par catégorie
 
-Pour additionner le montant des lignes des commandes payées et les regrouper
-par catégorie, il faut désimbriquer les lignes puis utiliser `$group` :
+### Objectif
+
+Calculer le chiffre d'affaires des commandes payées pour chaque catégorie.
+
+### Solution
 
 ```javascript
 db.commands.aggregate([
@@ -179,11 +164,17 @@ db.commands.aggregate([
 ])
 ```
 
+`$unwind` crée un document temporaire par ligne, puis `$group` additionne les
+montants pour chaque catégorie.
+
 ## Exercice MongoDB 7 : produits les plus vendus
 
-À partir des commandes payées, il faut désimbriquer les lignes, additionner les
-quantités par produit, trier du plus vendu au moins vendu puis limiter le
-résultat à cinq produits :
+### Objectif
+
+Identifier les cinq produits ayant les plus grandes quantités vendues dans les
+commandes payées.
+
+### Solution
 
 ```javascript
 db.commands.aggregate([
@@ -200,5 +191,175 @@ db.commands.aggregate([
 ])
 ```
 
-La requête est également implémentée dans
-`course_setup/support/src/mongo.ts`.
+Les lignes sont additionnées par produit, puis les résultats sont triés du plus
+vendu au moins vendu avant la limite.
+
+## Exercice Valkey 1 : compter les vues d'un produit
+
+### Objectif
+
+Conserver un compteur entier pour le nombre de vues d'un produit.
+
+### Structure choisie
+
+Une chaîne sous `product:<id>:views`, manipulée avec `INCR`.
+
+```javascript
+await valkey.set("product:1:views", "0")
+const viewCount = await valkey.incr("product:1:views")
+```
+
+## Exercice Valkey 2 : enregistrer une session utilisateur
+
+### Objectif
+
+Stocker plusieurs propriétés liées à une session.
+
+### Structure choisie
+
+Un hash sous `session:<userId>`.
+
+```javascript
+await valkey.hset("session:user:1", {
+  userId: "user-1",
+  role: "customer",
+  cartId: "cart-1"
+})
+const session = await valkey.hgetall("session:user:1")
+```
+
+## Exercice Valkey 3 : mémoriser les derniers produits consultés
+
+### Objectif
+
+Conserver les vingt derniers produits consultés par un utilisateur.
+
+### Structure choisie
+
+Une liste sous `user:<userId>:recent-products`, avec `LPUSH` puis `LTRIM`.
+
+```javascript
+await valkey.lpush("user:1:recent-products", ["product-3", "product-2", "product-1"])
+await valkey.ltrim("user:1:recent-products", 0, 19)
+const recentProducts = await valkey.lrange("user:1:recent-products", 0, 19)
+```
+
+## Exercice Valkey 4 : vérifier l'état de connexion
+
+### Objectif
+
+Déterminer si un utilisateur possède une clé de session active.
+
+### Structure choisie
+
+Une clé d'authentification sous `auth:<userId>` ; son existence signifie que
+l'utilisateur est considéré comme connecté.
+
+```javascript
+await valkey.set("auth:user:1", "connected")
+const connected = await valkey.exists(["auth:user:1"]) === 1
+```
+
+## Exercice Valkey 5 : classer les produits les plus consultés
+
+### Objectif
+
+Maintenir un classement des produits selon leur nombre de vues.
+
+### Structure choisie
+
+Un sorted set nommé `products:most-viewed`, dont les scores représentent les
+compteurs de vues.
+
+```javascript
+await valkey.zadd("products:most-viewed", {
+  "product-1": 12,
+  "product-2": 8,
+  "product-3": 20
+})
+const mostViewed = await valkey.zrange(
+  "products:most-viewed",
+  { start: 0, end: 2 },
+  { reverse: true }
+)
+```
+
+## Exercice Valkey 6 : mettre une fiche produit en cache
+
+### Objectif
+
+Conserver rapidement une fiche produit complète.
+
+### Structure choisie
+
+Une chaîne JSON sous `cache:product:<id>`.
+
+```javascript
+await valkey.set(
+  "cache:product:1",
+  JSON.stringify({
+    id: "product-1",
+    name: "Laptop Pro 14",
+    price: 1499,
+    stock: 12
+  })
+)
+const cachedProduct = await valkey.get("cache:product:1")
+```
+
+## Exercice Valkey 7 : envoyer une notification simple
+
+### Objectif
+
+Publier un message sur un canal Pub/Sub et recevoir ce message dans un abonné.
+
+### Solution
+
+L'abonné écoute le canal `notifications`, puis l'éditeur publie `hello`.
+
+```javascript
+await publisher.publish("hello", "notifications")
+```
+
+### Résultat attendu
+
+Le callback de l'abonné reçoit `hello` sur le canal `notifications`. Pub/Sub
+sert ici à transmettre un événement sans conserver le message.
+
+## Exercice Valkey 8 : écrire et lire un Stream
+
+### Objectif
+
+Ajouter des événements persistants à une séquence ordonnée et les relire
+ultérieurement.
+
+### Solution
+
+```javascript
+await valkey.xadd(
+  "stream:events",
+  [["type", "product_updated"], ["productId", "product:1"]]
+)
+
+await valkey.xadd(
+  "stream:events",
+  [["type", "product_updated"], ["productId", "product:2"]]
+)
+
+const events = await valkey.xrange(
+  "stream:events",
+  InfBoundary.NegativeInfinity,
+  InfBoundary.PositiveInfinity
+)
+```
+
+### Résultat attendu
+
+Le Stream contient deux événements présentant les champs `type` et
+`productId`. Contrairement à Pub/Sub, les entrées restent disponibles dans
+le Stream après leur publication.
+
+Toutes les commandes Valkey ci-dessus sont regroupées dans
+`course_setup/support/src/valkey.ts`, tandis que les commandes MongoDB sont
+regroupées dans `course_setup/support/src/mongo.ts`. Les exercices restent
+fonctionnellement indépendants.
