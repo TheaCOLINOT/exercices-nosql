@@ -19,4 +19,21 @@ const product = await client
 
 console.log("Produits trouvés :", product);
 
+const updateResult = await client
+  .db("marketplace")
+  .collection("products")
+  .updateOne(
+    { _id: "product-1" },
+    { $set: { "stock.quantity": 8 } },
+  );
+
+console.log("Produit modifié :", updateResult);
+
+const updatedProduct = await client
+  .db("marketplace")
+  .collection("products")
+  .findOne({ _id: "product-1" });
+
+console.log("Document obtenu :", updatedProduct);
+
 await client.close()

@@ -30,3 +30,31 @@ db.products.find({
   }
 })
 ```
+
+La requête est également implémentée dans
+`course_setup/support/src/mongo.ts`.
+
+## Exercice MongoDB 3 : modifier un document imbriqué
+
+Pour modifier uniquement la quantité disponible du produit `product-1` sans
+remplacer l'objet `stock`, il faut utiliser la notation pointée :
+
+```javascript
+db.products.updateOne(
+  { _id: "product-1" },
+  { $set: { "stock.quantity": 8 } }
+)
+```
+
+Le document obtenu conserve les propriétés `reserved` et `warehouse` :
+
+```javascript
+{
+  _id: "product-1",
+  stock: {
+    quantity: 8,
+    reserved: 3,
+    warehouse: "PARIS"
+  }
+}
+```

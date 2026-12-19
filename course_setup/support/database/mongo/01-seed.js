@@ -2,11 +2,16 @@ db.products.insertMany([
   {
     _id: "product-1",
     name: "Laptop Pro 14",
+    stock: {
+      quantity: 12,
+      reserved: 3,
+      warehouse: "PARIS"
+    },
     variants: [
       {
         color: "black",
         price: 1499,
-        stock: 0
+        stock: 12
       },
       {
         color: "silver",
