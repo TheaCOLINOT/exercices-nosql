@@ -1,4 +1,4 @@
-import { GlideClient } from "@valkey/valkey-glide";
+import { GlideClient, GlideClientConfiguration } from "@valkey/valkey-glide";
 
 const valkey = await GlideClient.createClient({
   addresses: [{
@@ -75,4 +75,32 @@ await valkey.set(
 const cachedProduct = await valkey.get("cache:product:1");
 console.log("Fiche produit en cache :", cachedProduct);
 
+// 7. Notification simple : un abonne ecoute puis un editeur publie
+let resolveNotification: ((message: string) => void) | undefined;
+const notificationReceived = new Promise<string>((resolve) => {
+  resolveNotification = resolve;
+});
+
+const subscriber = await GlideClient.createClient({
+  addresses: [{
+    host: process.env.VALKEY_HOST!,
+    port: 6379,
+  }],
+  pubsubSubscriptions: {
+    channelsAndPatterns: {
+      [GlideClientConfiguration.PubSubChannelModes.Exact]: new Set(["notifications"]),
+    },
+    callback: (message) => {
+      const text = typeof message.message === "string"
+        ? message.message
+        : message.message.toString("utf8");
+      resolveNotification?.(text);
+    },
+  },
+});
+
+await valkey.publish("hello", "notifications");
+console.log(await notificationReceived);
+
+subscriber.close();
 valkey.close();

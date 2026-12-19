@@ -33,6 +33,19 @@ La requête est également implémentée dans
 Les exemples sont implémentés dans
 `course_setup/support/src/valkey.ts`.
 
+## Exercice Valkey : notification simple
+
+Une notification peut être publiée sur un canal Pub/Sub et reçue par un
+abonné. L'abonné écoute le canal `notifications`, puis l'éditeur publie le
+message `hello` :
+
+```javascript
+await publisher.publish("hello", "notifications")
+```
+
+L'implémentation TypeScript est ajoutée dans
+`course_setup/support/src/valkey.ts`.
+
 ## Exercice MongoDB 2 : attention aux tableaux
 
 Les produits possédant une variante coûtant moins de `1600 €` et ayant du
