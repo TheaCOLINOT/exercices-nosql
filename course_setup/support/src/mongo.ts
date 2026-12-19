@@ -36,4 +36,21 @@ const updatedProduct = await client
 
 console.log("Document obtenu :", updatedProduct);
 
+const products = client.db("marketplace").collection("products");
+const categoryFilter = { "categories.id": "accessories" };
+const categoryIndex = await products.createIndex({ "categories.id": 1 });
+console.log("Index créé :", categoryIndex);
+
+const categoryProducts = await products
+  .find(categoryFilter)
+  .hint({ "categories.id": 1 })
+  .toArray();
+console.log("Produits de la catégorie accessories :", categoryProducts);
+
+const categoryExplain = await products
+  .find(categoryFilter)
+  .hint({ "categories.id": 1 })
+  .explain("executionStats");
+console.log("Plan d'exécution :", JSON.stringify(categoryExplain, null, 2));
+
 await client.close()

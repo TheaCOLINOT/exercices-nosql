@@ -58,3 +58,20 @@ Le document obtenu conserve les propriétés `reserved` et `warehouse` :
   }
 }
 ```
+
+## Exercice MongoDB 4 : créer et utiliser un index
+
+Pour accélérer la recherche des produits de la catégorie `accessories`, il faut
+créer un index sur le champ `categories.id`, puis réutiliser le filtre :
+
+```javascript
+db.products.createIndex({ "categories.id": 1 })
+
+db.products.find({
+  "categories.id": "accessories"
+})
+```
+
+Le résultat de `explain("executionStats")` doit présenter un `IXSCAN`, qui
+confirme l'utilisation de l'index. Le script force cet index avec `hint()` afin
+que la démonstration reste vérifiable sur le petit jeu de données fourni.
