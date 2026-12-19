@@ -95,4 +95,22 @@ const revenueByCategory = await client
   .toArray();
 console.log("Chiffre d'affaires par catégorie :", revenueByCategory);
 
+const topProducts = await client
+  .db("marketplace")
+  .collection("commands")
+  .aggregate([
+    { $match: { status: "paid" } },
+    { $unwind: "$lines" },
+    {
+      $group: {
+        _id: "$lines.product.id",
+        totalQuantity: { $sum: "$lines.quantity" },
+      },
+    },
+    { $sort: { totalQuantity: -1 } },
+    { $limit: 5 },
+  ])
+  .toArray();
+console.log("Top produits vendus :", topProducts);
+
 await client.close()

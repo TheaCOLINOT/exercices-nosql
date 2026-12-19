@@ -124,3 +124,27 @@ db.commands.aggregate([
   }
 ])
 ```
+
+## Exercice MongoDB 7 : produits les plus vendus
+
+À partir des commandes payées, il faut désimbriquer les lignes, additionner les
+quantités par produit, trier du plus vendu au moins vendu puis limiter le
+résultat à cinq produits :
+
+```javascript
+db.commands.aggregate([
+  { $match: { status: "paid" } },
+  { $unwind: "$lines" },
+  {
+    $group: {
+      _id: "$lines.product.id",
+      totalQuantity: { $sum: "$lines.quantity" }
+    }
+  },
+  { $sort: { totalQuantity: -1 } },
+  { $limit: 5 }
+])
+```
+
+La requête est également implémentée dans
+`course_setup/support/src/mongo.ts`.
