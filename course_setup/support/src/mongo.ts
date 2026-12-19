@@ -8,8 +8,12 @@ const product = await client
   .db("marketplace")
   .collection("products")
   .find({
-    "categories.id": "accessories",
-    "stock.quantity": { $gte: 20 },
+    variants: {
+      $elemMatch: {
+        price: { $lt: 1600 },
+        stock: { $gt: 0 },
+      },
+    },
   })
   .toArray();
 
