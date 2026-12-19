@@ -15,6 +15,24 @@ db.products.find({
 La requête est également implémentée dans
 `course_setup/support/src/mongo.ts`.
 
+## Exercice Valkey : choisir une structure
+
+- **Nombre de vues d'un produit** : une chaîne avec `INCR`, sous la clé
+  `product:<id>:views`.
+- **Champs d'une session utilisateur** : un hash
+  `session:<userId>`, avec les propriétés dans des champs séparés.
+- **20 derniers produits consultés** : une liste `user:<userId>:recent-products`,
+  limitée à 20 éléments avec `LPUSH` et `LTRIM`.
+- **Savoir si un utilisateur est connecté** : une clé
+  `auth:<userId>`. Son existence indique l'état connecté.
+- **Classement des produits les plus consultés** : un sorted set
+  `products:most-viewed`, avec le nombre de vues comme score.
+- **Fiche produit complète en cache** : une chaîne JSON sous
+  `cache:product:<id>`.
+
+Les exemples sont implémentés dans
+`course_setup/support/src/valkey.ts`.
+
 ## Exercice MongoDB 2 : attention aux tableaux
 
 Les produits possédant une variante coûtant moins de `1600 €` et ayant du
