@@ -1,4 +1,8 @@
-import { GlideClient, GlideClientConfiguration } from "@valkey/valkey-glide";
+import {
+  GlideClient,
+  GlideClientConfiguration,
+  InfBoundary,
+} from "@valkey/valkey-glide";
 
 const valkey = await GlideClient.createClient({
   addresses: [{
@@ -103,4 +107,22 @@ await valkey.publish("hello", "notifications");
 console.log(await notificationReceived);
 
 subscriber.close();
+
+// 8. Ecrire et lire un stream
+await valkey.xadd(
+  "stream:events",
+  [["type", "product_updated"], ["productId", "product:1"]],
+);
+await valkey.xadd(
+  "stream:events",
+  [["type", "product_updated"], ["productId", "product:2"]],
+);
+
+const streamEvents = await valkey.xrange(
+  "stream:events",
+  InfBoundary.NegativeInfinity,
+  InfBoundary.PositiveInfinity,
+);
+console.log(streamEvents);
+
 valkey.close();

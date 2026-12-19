@@ -46,6 +46,29 @@ await publisher.publish("hello", "notifications")
 L'implémentation TypeScript est ajoutée dans
 `course_setup/support/src/valkey.ts`.
 
+## Exercice Valkey : écrire et lire un Stream
+
+Deux événements peuvent être ajoutés au Stream `stream:events`, avec les
+champs `type` et `productId`. Ils sont ensuite lus depuis l'ID `0-0` jusqu'au
+dernier ID disponible :
+
+```javascript
+await valkey.xadd(
+  "stream:events",
+  [["type", "product_updated"], ["productId", "product:1"]]
+)
+
+const events = await valkey.xrange(
+  "stream:events",
+  InfBoundary.NegativeInfinity,
+  InfBoundary.PositiveInfinity
+)
+console.log(events)
+```
+
+L'implémentation TypeScript est ajoutée dans
+`course_setup/support/src/valkey.ts`.
+
 ## Exercice MongoDB 2 : attention aux tableaux
 
 Les produits possédant une variante coûtant moins de `1600 €` et ayant du
